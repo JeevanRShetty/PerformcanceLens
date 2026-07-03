@@ -1,73 +1,225 @@
-# React + TypeScript + Vite
+# PerfLens
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**AI-powered performance analysis for modern frontend applications.**
 
-Currently, two official plugins are available:
+PerfLens runs a real Google PageSpeed Insights / Lighthouse audit against any
+public URL, then has an AI act as a senior performance consultant on top of
+the results -- explaining _why_ each score is low, _how_ to fix it, and
+roughly how much each fix is worth, grounded in the audit's actual numbers
+instead of generic advice.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+<!-- TODO: replace with the live Vercel URL once deployed (see ROADMAP/Phase G) -->
 
-## React Compiler
+**Live demo:** _coming soon_
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+<!-- TODO: screenshots -->
+<!-- ![Home page](./docs/screenshots/home.png) -->
+<!-- ![Report page](./docs/screenshots/report.png) -->
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Features
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- **Real audits, not mocked data** -- every report is a live PageSpeed
+  Insights run against the URL you give it, for mobile or desktop.
+- **AI recommendations** -- Gemini-backed, structured (cause / fix /
+  estimated impact / priority / example code), and restricted to what the
+  audit actually found -- no invented issues, no "optimize your images" with
+  no specifics.
+- **Core Web Vitals visualization** -- LCP, CLS, INP, FCP, TBT, each colored
+  against real Lighthouse good/needs-improvement/poor thresholds.
+- **History, favorites, and shareable reports** -- every audit is saved and
+  gets its own permanent, server-rendered link (`/report/[id]`) you can send
+  to a teammate.
+- **Export** -- download any report as PDF or JSON.
+- **Light/dark theme**, keyboard-accessible throughout, respects
+  `prefers-reduced-motion`.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Demo
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Paste a URL on the home page, pick mobile or desktop, and PerfLens runs a
+full audit (typically 20-40 seconds, since that's genuinely how long a
+Lighthouse run takes), then redirects you to a permanent report page.
+
+## Tech stack
+
+| Layer         | Choice                               | Why                                                                              |
+| ------------- | ------------------------------------ | -------------------------------------------------------------------------------- |
+| Framework     | Next.js (App Router)                 | API routes to hide secrets + SSR for shareable report pages                      |
+| Language      | TypeScript (strict)                  |                                                                                  |
+| Styling       | Tailwind CSS v4                      |                                                                                  |
+| Data fetching | TanStack Query                       | client-side caching/mutations against our own API                                |
+| Validation    | Zod                                  | request bodies, PSI responses, and AI output are all untrusted input             |
+| Database      | PostgreSQL (Neon) via Prisma         | see [ARCHITECTURE.md](./ARCHITECTURE.md#why-postgres-via-neon-instead-of-sqlite) |
+| AI            | Google Gemini (`@google/genai`)      | genuinely free tier, structured output mode                                      |
+| Charts        | Recharts                             | Core Web Vitals + score rings                                                    |
+| Animation     | Framer Motion                        |                                                                                  |
+| PDF export    | `@react-pdf/renderer`                | pure JS, no headless-Chromium hosting burden                                     |
+| Testing       | Vitest + Testing Library, Playwright |                                                                                  |
+| CI            | GitHub Actions                       | lint, typecheck, format, unit tests, build, E2E                                  |
+
+## AI integration
+
+See [ARCHITECTURE.md](./ARCHITECTURE.md#ai-provider-abstraction) for the full
+design. In short: recommendations are generated by a `GeminiProvider` behind
+a one-method `AIProvider` interface, using Gemini's structured-output mode so
+the model returns JSON matching our schema directly, which is then
+re-validated with Zod before being persisted or shown. The interface exists
+so a different backend (Anthropic, OpenAI, a local model) can be added
+without touching any route or UI code -- see
+[CONTRIBUTING.md](./CONTRIBUTING.md#adding-a-new-aiprovider).
+
+## API documentation
+
+All endpoints are under `/api`. Everything is server-side; third-party API
+keys never reach the browser.
+
+| Method       | Route                              | Purpose                                                                  |
+| ------------ | ---------------------------------- | ------------------------------------------------------------------------ |
+| `POST`       | `/api/audit`                       | Run a new audit (`{ url, device }`), persist it, return it               |
+| `GET`        | `/api/reports`                     | Paginated history (`?favorite=true`, `?cursor=`)                         |
+| `GET`        | `/api/reports/:id`                 | A single report + its recommendations                                    |
+| `DELETE`     | `/api/reports/:id`                 | Delete a report                                                          |
+| `PATCH`      | `/api/reports/:id/favorite`        | Toggle favorite (`{ favorite: boolean }`)                                |
+| `GET`/`POST` | `/api/reports/:id/recommendations` | Fetch cached / generate AI recommendations (`?force=true` to regenerate) |
+| `GET`        | `/api/reports/:id/export`          | Download as `?format=json` or `?format=pdf`                              |
+
+## Installation
+
+Requires Node 20+ and pnpm.
+
+```bash
+git clone https://github.com/JeevanRShetty/PerformcanceLens.git
+cd PerformcanceLens
+pnpm install
+cp .env.example .env
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### Environment variables
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Variable            | Required                  | Where to get it                                                                                                                                                |
+| ------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PAGESPEED_API_KEY` | Yes                       | [Google Cloud Console](https://developers.google.com/speed/docs/insights/v5/get-started) -- enable the "PageSpeed Insights API", then create an API key. Free. |
+| `GEMINI_API_KEY`    | Yes                       | [Google AI Studio](https://aistudio.google.com/apikey). Free tier, no billing required.                                                                        |
+| `AI_PROVIDER`       | No (defaults to `gemini`) | Only `gemini` is implemented today.                                                                                                                            |
+| `DATABASE_URL`      | Yes                       | A Postgres connection string. [Neon](https://neon.tech) has a free tier that works well here.                                                                  |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Running locally
+
+```bash
+pnpm prisma:migrate   # applies the schema to your DATABASE_URL
+pnpm dev              # http://localhost:3000
 ```
+
+Optionally seed some example reports (runs real audits, so it needs valid
+keys):
+
+```bash
+pnpm seed
+```
+
+## Project structure
+
+See [ARCHITECTURE.md](./ARCHITECTURE.md#directory-layout) for the annotated
+directory tree and the reasoning behind it.
+
+## Testing
+
+```bash
+pnpm test        # Vitest: unit + component tests
+pnpm test:e2e     # Playwright: SSR report page + audit form smoke tests
+```
+
+## Deployment
+
+PerfLens deploys as a standard Next.js app -- no special build config beyond
+the environment variables above.
+
+1. Create a Postgres database (e.g. a free [Neon](https://neon.tech) project).
+2. Deploy to [Vercel](https://vercel.com) (or any Next.js host) and set
+   `PAGESPEED_API_KEY`, `GEMINI_API_KEY`, `AI_PROVIDER`, and `DATABASE_URL` in
+   its environment variable settings.
+3. Run `pnpm prisma:deploy` against the production `DATABASE_URL` to apply
+   migrations.
+4. Optionally run `pnpm seed` once against production so `/history` isn't
+   empty on first visit.
+
+## Contributing
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+## Roadmap
+
+See [ROADMAP.md](./ROADMAP.md) for what's shipped and what's intentionally
+deferred (compare-two-sites, waterfall/network timeline, bundle analysis,
+etc.).
+
+## FAQ
+
+**Why doesn't a report update live as the page reruns the audit?**
+It doesn't re-run -- `/report/[id]` is a permanent snapshot of the audit at
+the time it was run. Run a new audit against the same URL to see how it's
+changed (the report page shows a delta vs. the most recent prior audit for
+the same URL/device).
+
+**Why Gemini instead of GPT or Claude?**
+Cost, specifically: Gemini has a genuinely free tier suitable for a
+self-hosted OSS tool, where OpenAI/Anthropic require billing set up even for
+light use. The `AIProvider` interface exists precisely so this isn't a
+permanent choice -- see [ARCHITECTURE.md](./ARCHITECTURE.md#ai-provider-abstraction).
+
+**Can I self-host this without Neon?**
+Yes -- `DATABASE_URL` just needs to point at any reachable Postgres instance
+(a local one, Supabase, RDS, etc.). Neon is recommended because its free tier
+needs no local database process.
+
+**Why did scores/metrics move off raw PSI reads into a normalized shape?**
+The original prototype read deeply nested optional PSI fields directly in the
+UI (`data?.lighthouseResult?.audits?.[...]?.displayValue`), so any upstream
+shape change silently broke rendering. Everything is now validated with Zod
+once at ingestion and stored normalized -- see
+[ARCHITECTURE.md](./ARCHITECTURE.md#data-model-rationale).
+
+## Engineering notes
+
+A few decisions worth calling out explicitly, since they're the part of this
+project that's actually interesting to review (the rest is "read the code"):
+
+- **The starting point was a real vulnerability, not a toy bug.** The
+  original prototype called PageSpeed Insights directly from the browser with
+  the API key inlined via Vite's `VITE_` env-var convention -- extractable
+  from any deployed build. That's what forced the framework choice (some kind
+  of server was non-negotiable) more than any preference for Next.js
+  specifically. See [SECURITY.md](./SECURITY.md#fixed-history).
+- **SQLite was the original plan, Postgres is what shipped.** Once a live,
+  publicly-shareable deployment entered scope, SQLite's file-based storage
+  stopped working -- Vercel's serverless filesystem doesn't persist writes
+  across requests. Neon's free tier gets back most of SQLite's
+  zero-friction setup while actually working in production. Full reasoning
+  in [ARCHITECTURE.md](./ARCHITECTURE.md#why-postgres-via-neon-instead-of-sqlite).
+- **The AI layer is an interface, not a Gemini SDK call scattered through the
+  codebase.** One method (`generateRecommendations`), one factory function
+  keyed off an env var. This is the difference between "swap providers" being
+  a config change versus a rewrite -- see
+  [ARCHITECTURE.md](./ARCHITECTURE.md#ai-provider-abstraction).
+- **What I'd change at real scale**: audits currently run synchronously
+  inside the request (a 20-40s PSI call blocks the response); there's no
+  per-caller rate limiting or multi-tenant auth; and AI recommendations
+  regenerate per report rather than being cached by input. All deliberate for
+  a single-deployment portfolio project, all listed with the reasoning in
+  [ARCHITECTURE.md](./ARCHITECTURE.md#what-would-change-at-real-scale).
+- **Self-audit**: running PerfLens on its own deployed URL scored
+  <!-- TODO: fill in after Phase G deployment --> _pending first deployment_
+  for Performance. (Yes, it's slightly awkward for a performance tool to
+  score itself -- that's exactly why it's worth publishing here rather than
+  leaving it unmeasured.)
+
+## Credits
+
+Built by [Jeevan R Shetty](https://github.com/JeevanRShetty). Audits powered
+by [Google PageSpeed Insights](https://developers.google.com/speed/docs/insights/v5/get-started);
+recommendations powered by [Google Gemini](https://ai.google.dev/).
+
+## License
+
+[MIT](./LICENSE)

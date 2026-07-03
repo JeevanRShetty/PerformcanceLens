@@ -1,18 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
-import { getPageSpeedReport } from "../api/pagespeed";
+import { useMutation } from "@tanstack/react-query";
+import axios from "axios";
+import type { Device, Report } from "@/types/report";
 
-export const useAudit = (
-  url: string,
-  strategy: "mobile" | "desktop"
-) => {
-  return useQuery({
-    queryKey: ["audit", url, strategy],
+type AuditInput = { url: string; device: Device };
 
-    queryFn: () =>
-      getPageSpeedReport(url, strategy),
+async function postAudit(input: AuditInput): Promise<Report> {
+  const { data } = await axios.post<{ report: Report }>("/api/audit", input);
+  return data.report;
+}
 
-    enabled: !!url,
-
-    staleTime: 1000 * 60 * 5,
+export function useAudit() {
+  return useMutation({
+    mutationFn: postAudit,
   });
-};
+}

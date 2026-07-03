@@ -1,0 +1,54 @@
+{
+  "lighthouseResult": {
+    "categories": {
+      "performance": { "score": 0.62 },
+      "seo": { "score": 0.92 },
+      "accessibility": { "score": 0.88 },
+      "best-practices": { "score": 0.79 }
+    },
+    "audits": {
+      "largest-contentful-paint": {
+        "numericValue": 3120,
+        "displayValue": "3.1 s",
+        "score": 0.55
+      },
+      "cumulative-layout-shift": {
+        "numericValue": 0.18,
+        "displayValue": "0.18",
+        "score": 0.6
+      },
+      "interaction-to-next-paint": {
+        "numericValue": 340,
+        "displayValue": "340 ms",
+        "score": 0.5
+      },
+      "first-contentful-paint": {
+        "numericValue": 1650,
+        "displayValue": "1.7 s",
+        "score": 0.75
+      },
+      "total-blocking-time": {
+        "numericValue": 420,
+        "displayValue": "420 ms",
+        "score": 0.4
+      },
+      "render-blocking-resources": {
+        "score": 0.3,
+        "title": "Eliminate render-blocking resources",
+        "displayValue": "Potential savings of 890 ms",
+        "description": "Resources are blocking the first paint of your page."
+      },
+      "unused-javascript": {
+        "score": 0.4,
+        "title": "Reduce unused JavaScript",
+        "displayValue": "Potential savings of 210 KiB",
+        "description": "Remove unused JavaScript to reduce bytes consumed by network activity."
+      },
+      "modern-image-formats": {
+        "score": 1,
+        "title": "Serve images in next-gen formats",
+        "displayValue": ""
+      }
+    }
+  }
+}

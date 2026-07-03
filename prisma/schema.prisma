@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Device {
+  mobile
+  desktop
+}
+
+enum Priority {
+  low
+  medium
+  high
+}
+
+model Report {
+  id                 String   @id @default(cuid())
+  url                String
+  device             Device
+  performanceScore   Int
+  seoScore           Int
+  accessibilityScore Int
+  bestPracticesScore Int
+  lcpMs              Float?
+  clsScore           Float?
+  inpMs              Float?
+  fcpMs              Float?
+  tbtMs              Float?
+  rawResult          String
+  isFavorite         Boolean  @default(false)
+  createdAt          DateTime @default(now())
+
+  recommendations Recommendation[]
+
+  @@index([url])
+  @@index([createdAt])
+}
+
+model Recommendation {
+  id              String   @id @default(cuid())
+  reportId        String
+  report          Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  category        String
+  title           String
+  cause           String
+  fix             String
+  estimatedImpact String
+  priority        Priority
+  exampleCode     String?
+  createdAt       DateTime @default(now())
+
+  @@index([reportId])
+}
