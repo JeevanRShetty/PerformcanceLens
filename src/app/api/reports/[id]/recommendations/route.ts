@@ -5,6 +5,11 @@ import { normalizeAudit } from "@/lib/reports/transform";
 import type { PageSpeedResponse } from "@/lib/pagespeed/schema";
 import type { Recommendation } from "@/types/report";
 
+// Gemini calls have run up to ~30s during real verification -- give this
+// route the same headroom as the audit route rather than risking Vercel's
+// default 10s (Hobby plan) function timeout killing it mid-generation.
+export const maxDuration = 60;
+
 type Params = { params: Promise<{ id: string }> };
 
 function toRecommendation(row: {

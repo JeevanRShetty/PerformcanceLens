@@ -9,6 +9,12 @@ import {
 import { auditRequestSchema } from "@/lib/pagespeed/schema";
 import { normalizeAudit, serializeReport } from "@/lib/reports/transform";
 
+// A real PageSpeed run routinely takes 20-40s, well past Vercel's default
+// serverless function timeout (10s on the Hobby plan). Without this, a slow
+// audit gets killed by the platform before our own 45s axios timeout (see
+// pagespeed/client.ts) ever has a chance to fire cleanly.
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const parsed = auditRequestSchema.safeParse(body);
