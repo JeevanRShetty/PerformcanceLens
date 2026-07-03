@@ -3,6 +3,12 @@
  * (or a new contributor's local DB) isn't an empty history page on first
  * visit. Run with `pnpm seed` -- requires real PAGESPEED_API_KEY and
  * GEMINI_API_KEY values in .env, since it performs genuine audits.
+ *
+ * The `pnpm seed` script sets NODE_OPTIONS=--conditions=react-server: this
+ * file imports server-only modules (lib/pagespeed/client, lib/ai/provider),
+ * and the `server-only` package only resolves to its no-op export under that
+ * condition -- which Next.js sets automatically but a plain tsx/node
+ * invocation does not.
  */
 import { PrismaClient } from "@prisma/client";
 import { runPageSpeedAudit } from "../src/lib/pagespeed/client";

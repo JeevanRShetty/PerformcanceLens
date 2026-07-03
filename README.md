@@ -8,9 +8,7 @@ the results -- explaining _why_ each score is low, _how_ to fix it, and
 roughly how much each fix is worth, grounded in the audit's actual numbers
 instead of generic advice.
 
-<!-- TODO: replace with the live Vercel URL once deployed (see ROADMAP/Phase G) -->
-
-**Live demo:** _coming soon_
+**Live demo:** [performcance-lens-liart.vercel.app](https://performcance-lens-liart.vercel.app/)
 
 <!-- TODO: screenshots -->
 <!-- ![Home page](./docs/screenshots/home.png) -->
@@ -208,11 +206,10 @@ project that's actually interesting to review (the rest is "read the code"):
   regenerate per report rather than being cached by input. All deliberate for
   a single-deployment portfolio project, all listed with the reasoning in
   [ARCHITECTURE.md](./ARCHITECTURE.md#what-would-change-at-real-scale).
-- **Self-audit**: running PerfLens on its own deployed URL scored
-  <!-- TODO: fill in after Phase G deployment --> _pending first deployment_
-  for Performance. (Yes, it's slightly awkward for a performance tool to
-  score itself -- that's exactly why it's worth publishing here rather than
-  leaving it unmeasured.)
+- **Self-audit**: running PerfLens on its own deployed URL (mobile) scored
+  **97 Performance / 100 SEO / 100 Accessibility / 100 Best Practices**. (Yes,
+  it's slightly awkward for a performance tool to score itself -- that's
+  exactly why it's worth publishing here rather than leaving it unmeasured.)
 
 ## Credits
 
